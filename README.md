@@ -101,3 +101,20 @@ See [docs/harness-and-validation-design.md](docs/harness-and-validation-design.m
 ## 6. License
 
 MIT License. See [LICENSE](LICENSE).
+
+
+
+---
+
+## 7. Implementation & Environment Notes (Production Hardening)
+
+To ensure transparency for architectural review, the following environmental and runtime boundaries apply to the published reference exports:
+
+1. **Model Aliases (`gpt-5.6-luna`)**: 
+   - The string `"gpt-5.6-luna"` referenced in workflow execution nodes represents an internal environment-specific model/reasoning effort alias mapped via the local Codex bridge. In public deployment, this should be mapped to the target OpenAI or open-weight model supported by the local runtime.
+2. **Local Bridge Security Boundary (`bridge/server.mjs`)**:
+   - The Express bridge (`server.mjs`, listening on port `8000`) is explicitly architected for secure, container-internal host communication (e.g., Docker `host.docker.internal`). For public exposition, strict production hardening is required—including binding to `127.0.0.1`, enforcing API key / Bearer token validation, and narrowing the 50mb payload limit.
+3. **Timeout Hierarchy**:
+   - Request and socket timeouts across the system maintain a strict hierarchy: Express socket/request timeouts are set to 15 minutes (`900,000ms`), headers timeout to `901,000ms`, and n8n HTTP node timeout properties are bounded up to 30 minutes (`1,800,000ms`) to accommodate deep reasoning cycles without premature HTTP truncation.
+4. **Version Alignment**:
+   - Reference artifacts maintain strict metadata tracking between Main Orchestrator (**V36.49**) and Worker Agent (**V29.28**), enforcing deterministic 3-tuple CAS (`id + project_id + task_key`) and parent workflow contract validation before execution.
